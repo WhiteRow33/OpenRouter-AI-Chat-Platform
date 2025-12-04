@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:1.52
+    container_name: jaeger
+    ports:
+      - "16686:16686"  # Jaeger UI
+      - "4317:4317"    # OTLP gRPC
+      - "4318:4318"    # OTLP HTTP
+      - "14268:14268"  # Jaeger HTTP Thrift
+      - "14250:14250"  # Jaeger gRPC
+      - "6831:6831/udp" # Jaeger UDP Thrift compact
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: openrouter-backend
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - JAEGER_ENDPOINT=http://jaeger:4318/v1/traces
+      - APP_URL=${APP_URL:-http://localhost:3000}
+    depends_on:
+      - jaeger
+    restart: unless-stopped
