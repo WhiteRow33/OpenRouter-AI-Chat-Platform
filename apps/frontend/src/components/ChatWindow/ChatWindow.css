@@ -1,0 +1,142 @@
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem;
+  height: 100vh;
+  width: 100%;
+}
+
+.chats {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  gap: 1.2rem;
+}
+
+.chats-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  width: 70%;
+  margin: 0 auto;
+}
+
+.message {
+  max-width: 70%;
+  padding: 1rem 1.4rem;
+  border-radius: 1.2rem;
+  font-size: 1.4rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.message.user {
+  align-self: flex-end;
+  background: rgb(59, 130, 246);
+  color: white;
+  border-bottom-right-radius: 0.3rem;
+}
+
+.message.assistant {
+  align-self: flex-start;
+  background: rgba(255, 255, 255, 0.12);
+  color: #e5e7eb;
+  border-bottom-left-radius: 0.3rem;
+}
+
+.message.assistant.pending {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.chats::-webkit-scrollbar {
+  width: 8px;
+}
+
+.chats::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+}
+
+.chats::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.chatFooter {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  width: 80vw;      
+  padding: 1.2rem 0;
+  background: rgb(3, 0, 31);
+  display: flex;
+  justify-content: center; 
+  z-index: 20;
+}
+
+
+.chatComposer {
+  width: 70%;
+  max-width: 67rem;      
+  background: rgba(40, 42, 70, 0.95);
+  border-radius: 0.75rem;
+  padding: 0.8rem;
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-end;
+}
+
+.chatComposer textarea {
+  flex: 1;
+  min-height: 2.5rem;
+  overflow-y: auto;
+  resize: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: white;
+  font-size: 1.3rem;
+  line-height: 1.45;
+  padding: 0.5rem;
+  font-family: inherit;
+}
+
+.chatComposer .send {
+  flex: 0 0 auto;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem;
+  border-radius: 0.5rem;
+  transition: background 0.2s;
+}
+
+.chatComposer .send:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.chatComposer textarea::-webkit-scrollbar {
+  width: 6px;
+}
+.chatComposer textarea::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+}
+.chatComposer textarea::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.chatID {
+  position: absolute;
+  bottom: 0.5rem;
+  right: 1rem;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 1.2rem;
+}

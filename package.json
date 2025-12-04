@@ -1,0 +1,13 @@
+{
+  "name": "openrouter-ai-chat-platform",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "echo \"Run frontend or backend separately\"",
+    "build": "echo \"Run build in apps/frontend or apps/backend\"",
+    "postinstall": "npm run build --workspace @shared/types"
+  }
+}

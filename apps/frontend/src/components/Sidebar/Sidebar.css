@@ -1,0 +1,434 @@
+
+.sidebar {
+  flex: 0 0 var(--sidebar-w);
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow: hidden;
+  flex: 0 0 var(--sidebar-w) !important;
+  width: var(--sidebar-w);
+}
+
+.upperSide {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.upperTopSide {
+  padding: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.brand {
+  font-size: 2rem;
+  font-weight: 400;
+}
+
+.bottomTopSide {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 0 1rem 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  max-height: calc(100vh - 22.5rem);
+  -webkit-overflow-scrolling: touch;
+}
+
+.chatItem:active {
+  transform: translateY(1px);
+}
+
+.bottomTopSide::-webkit-scrollbar {
+  width: 10px;
+}
+
+.bottomTopSide::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.bottomTopSide::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+}
+
+.bottomTopSide::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.bottomTopSide {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+
+.chatHistory {
+  font-size: 1.4rem;
+  font-weight: 400;
+  opacity: 0.7;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 10px 0 6px;
+  position: sticky;
+  top: 0;
+  background: rgb(3, 0, 31);
+  z-index: 5;
+}
+
+.chatList {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chatItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px;
+  gap: 0.5rem;
+  border-radius: 8px;
+  cursor: pointer;
+  position: relative;
+}
+
+.chatItem .title {
+  font-weight: 600;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.titleInput {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chatItem .rowActions {
+  visibility: hidden;
+  flex: 0 0 auto;
+  margin-left: 0.25rem;
+}
+
+.chatItem:hover .rowActions,
+.chatItem .rowActions.open {
+  visibility: visible;
+}
+
+.rowActions {
+  position: relative;
+}
+
+.rowActions .kebab-btn {
+  all: unset;
+  background-color: transparent;
+  color: white;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rowActions .kebab-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.rowActions .menu {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  margin-top: 4px;
+  background: rgb(4, 2, 23);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+  min-width: 100px;
+}
+
+.rowActions .menu button {
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowActions .menu .rename {
+  color: #ffffff;
+}
+
+.rowActions .menu .delete {
+  color: #ef4444;
+}
+
+.lowerSide {
+  padding: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.chatItem:hover {
+  background: #61616147;
+}
+
+.chatItem.active {
+  background: #adadad6c;
+}
+
+.titleInput {
+  flex: 1;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: none;
+  outline: none;
+  font-size: 1.2rem;
+  color: #fff;
+  background: #61616147;
+}
+
+.newChat {
+  padding: 3px 3px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: #e5e7eb;
+  font-size: 1.3rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 40ms ease;
+}
+
+.newChat:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.newChat:active {
+  transform: translateY(1px);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.newChat:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.14), 0 0 0 4px rgba(59, 130, 246, 0.45);
+}
+
+.newChat:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.newChat::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: 1.5rem;
+  line-height: 1;
+  margin-right: 4px;
+  color: #ffffff;
+  opacity: 0.9;
+}
+
+.downloadBtn {
+  margin-top: auto;
+  padding: 8px 12px;
+  width: 100%;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: #e5e7eb;
+  font-size: 1.3rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 40ms ease;
+}
+
+.downloadBtn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: grid;
+  place-items: center;
+  z-index: 1000;
+}
+
+.modalCard {
+  width: min(480px, 92vw);
+  background: rgb(4, 2, 23);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.modalTitle {
+  margin: 0 0 6px 0;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.modalMessage {
+  font-size: 1.3rem;
+  opacity: 0.9;
+  margin-bottom: 14px;
+}
+
+.modalActions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+
+.btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: #e5e7eb;
+  cursor: pointer;
+}
+
+.btn.ghost:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.btn.danger {
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #fff;
+}
+
+.btn.danger:hover {
+  background: rgba(239, 68, 68, 0.18);
+}
+
+.app-layout.collapsed .sidebar {
+  flex: 0 0 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-100%);
+  transition: all 0.25s ease;
+}
+
+.collapseBtn {
+  all: unset;
+  cursor: pointer;
+  padding: 4px 8px;
+  font-size: 1.4rem;
+  color: #fff;
+  opacity: 0.7;
+  border-radius: 6px;
+}
+
+.collapseBtn:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.collapseToggle {
+  position: absolute;
+  top: 12px;
+  left: calc(var(--sidebar-w) + 4px);
+  z-index: 2000;
+
+  height: 32px;
+  width: 32px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.15);
+
+  background: rgba(0,0,0,0.35);
+  color: white;
+  cursor: pointer;
+}
+
+.app-layout.collapsed .collapseToggle {
+  left: 6px;
+}
+
+.collapseToggle {
+  position: absolute;
+  top: 12px;
+  left: calc(var(--sidebar-w) + 4px);
+  z-index: 2000;
+
+  height: 32px;
+  width: 32px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+
+  background: rgba(0, 0, 0, 0.35);
+  color: white;
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.15s ease,
+    opacity 0.2s ease;
+}
+
+.collapseToggle:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.35);
+
+  transform: scale(1.12);       
+  opacity: 1;                     
+}
+
+.app-layout.collapsed .collapseToggle {
+  left: 6px;
+}

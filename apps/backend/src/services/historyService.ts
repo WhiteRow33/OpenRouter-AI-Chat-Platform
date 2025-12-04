@@ -1,5 +1,5 @@
+import { newId } from '@shared/types';
 import { HistoryEntry, Message } from '../types';
-import { v4 as uuidv4 } from 'uuid';
 
 /**
  * In-memory history service for managing chat sessions
@@ -15,8 +15,8 @@ class HistoryService {
       return this.sessions.get(sessionId)!;
     }
 
-    const newSessionId = sessionId || uuidv4();
-    const now = new Date();
+    const newSessionId = sessionId || newId();
+    const now = new Date().toISOString();
     const entry: HistoryEntry = {
       sessionId: newSessionId,
       messages: [],
@@ -42,7 +42,7 @@ class HistoryService {
     const session = this.sessions.get(sessionId);
     if (session) {
       session.messages.push(message);
-      session.updatedAt = new Date();
+      session.updatedAt = new Date().toISOString();
     }
   }
 

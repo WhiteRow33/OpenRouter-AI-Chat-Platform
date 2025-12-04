@@ -1,0 +1,123 @@
+import { ApiMessage, ChatRequest, ChatResponse } from "@shared/types/api";
+import { HistoryEntry, HistoryResponse, Model, ModelsResponse } from "@shared/types/models";
+import { UiMessage } from "@shared/types/ui";
+
+const API_BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3001";
+
+function uiToApiMessage(msg: UiMessage): ApiMessage {
+  return {
+    role: msg.role,
+    content: msg.content,
+  };
+}
+
+function apiToUiMessage(api: ApiMessage): UiMessage {
+  return {
+    id: crypto.randomUUID(),
+    role: api.role,
+    content: api.content,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+class BackendClient {
+  private baseUrl: string;
+  private currentSessionId: string | null = null;
+
+  constructor(baseUrl: string = API_BASE_URL) {
+    this.baseUrl = baseUrl;
+  }
+
+  async sendUiMessages(
+    model: string,
+    uiMessages: UiMessage[]
+  ): Promise<UiMessage> {
+    const apiMessages = uiMessages.map(uiToApiMessage);
+
+    const request: ChatRequest = {
+      model,
+      messages: apiMessages,
+      sessionId: this.currentSessionId ?? undefined,
+    };
+
+    const response = await this.chat(request);
+
+    this.currentSessionId = response.sessionId;
+
+    return apiToUiMessage(response.message);
+  }
+
+  async chat(request: ChatRequest): Promise<ChatResponse> {
+    const res = await fetch(`${this.baseUrl}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || "Chat request failed");
+    }
+
+    return res.json();
+  }
+
+  resetSession() {
+    this.currentSessionId = null;
+  }
+
+  async getModels(): Promise<ModelsResponse> {
+    const res = await fetch(`${this.baseUrl}/api/models`);
+    if (!res.ok) throw new Error("Failed to load models");
+    return res.json();
+  }
+
+  async getHistory(): Promise<HistoryResponse> {
+    const res = await fetch(`${this.baseUrl}/api/history`);
+    if (!res.ok) throw new Error("Failed to load history");
+    return res.json();
+  }
+
+  async getSession(id: string): Promise<HistoryEntry> {
+    const res = await fetch(`${this.baseUrl}/api/history/${id}`);
+    if (!res.ok) throw new Error("Failed to load session");
+    return res.json();
+  }
+
+  async deleteSession(id: string): Promise<{ success: boolean }> {
+    const res = await fetch(`${this.baseUrl}/api/history/${id}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) throw new Error("Failed to delete session");
+    return res.json();
+  }
+
+  async clearHistory(): Promise<{ success: boolean }> {
+    const res = await fetch(`${this.baseUrl}/api/history`, {
+      method: "DELETE",
+    });
+    if (!res.ok) throw new Error("Failed to clear chat history");
+    return res.json();
+  }
+
+  async updateSessionTitle(
+    sessionId: string,
+    title: string
+  ): Promise<{ success: boolean }> {
+    const res = await fetch(`${this.baseUrl}/api/history/${sessionId}/title`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || "Failed to rename session");
+    }
+
+    return res.json();
+  }
+}
+
+export const backendClient = new BackendClient();
+export default BackendClient;
