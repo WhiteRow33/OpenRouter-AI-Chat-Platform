@@ -19,15 +19,6 @@ const hasImageSupport = (architecture?: {
 
 class RoutingService {
   private apiKey: string;
-  private clientPromise: Promise<{
-    chat: {
-      send: (args: {
-        model: string;
-        messages: ApiMessage[];
-        stream?: boolean;
-      }) => Promise<OpenRouterChatResponse>;
-    };
-  }>;
 
   constructor() {
     this.apiKey = process.env.OPENROUTER_API_KEY || "";
@@ -35,18 +26,7 @@ class RoutingService {
       console.warn("OPENROUTER_API_KEY is not set. API calls will fail.");
     }
 
-    const headers = {
-      "HTTP-Referer": process.env.APP_URL || "http://localhost:3000",
-      "X-Title": "OpenRouter AI Chat Platform",
-    };
-
-    this.clientPromise = import("@openrouter/sdk").then(
-      ({ OpenRouter }: any) =>
-        new OpenRouter({
-          apiKey: this.apiKey,
-          defaultHeaders: headers,
-        } as any)
-    );
+    // SDK removed to avoid schema validation issues with multimodal payloads.
   }
 
   async chat(
@@ -61,13 +41,26 @@ class RoutingService {
         span.setAttribute("peer.service", "openrouter");
         span.setAttribute("openrouter.request.stream", false);
 
-        const client = await this.clientPromise;
+        const response = await fetch(`${OPENROUTER_API_URL}/chat/completions`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.apiKey}`,
+            "Content-Type": "application/json",
+            "HTTP-Referer": process.env.APP_URL || "http://localhost:3000",
+            "X-Title": "OpenRouter AI Chat Platform",
+          },
+          body: JSON.stringify({ model, messages, stream: false }),
+        });
 
-        const data = (await client.chat.send({
-          model,
-          messages,
-          stream: false,
-        })) as OpenRouterChatResponse;
+        if (!response.ok) {
+          const errorText = await response.text();
+          span.setAttribute("http.status_code", response.status);
+          throw new Error(
+            `OpenRouter API error: ${response.status} - ${errorText}`
+          );
+        }
+
+        const data = (await response.json()) as OpenRouterChatResponse;
 
         const assistant = data.choices?.[0]?.message;
         if (assistant) {

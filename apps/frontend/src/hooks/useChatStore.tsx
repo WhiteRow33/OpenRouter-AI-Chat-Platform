@@ -36,6 +36,11 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const [activeMessages, setActiveMessages] = React.useState<UiMessage[]>([]);
   const [availableModels, setAvailableModels] = React.useState<Model[]>([]);
+  const activeIdRef = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    activeIdRef.current = activeId;
+  }, [activeId]);
 
   const selectChat = React.useCallback(async (sessionId: string) => {
     const session: HistoryEntry = await backendClient.getSession(sessionId);
@@ -113,7 +118,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
   const send = React.useCallback(
     async (text: string, model?: string) => {
-      if (!activeId) return;
+      const sessionForSend = activeIdRef.current;
+      if (!sessionForSend) return;
 
       const chosenModel = resolveModel(model);
 
@@ -124,23 +130,21 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         createdAt: new Date().toISOString(),
       };
 
-      const conversation = await new Promise<UiMessage[]>((resolve) => {
-        setActiveMessages((prev) => {
-          const next = [...prev, userMsg];
-          resolve(next);
-          return next;
-        });
-      });
+      const conversation = [...activeMessages, userMsg];
 
-      const chatMeta = chats.find((c) => c.id === activeId);
+      setActiveMessages((prev) =>
+        activeIdRef.current === sessionForSend ? [...prev, userMsg] : prev
+      );
+
+      const chatMeta = chats.find((c) => c.id === sessionForSend);
       const needsAutoTitle =
         chatMeta && (!chatMeta.title || chatMeta.title === "New Chat");
       if (needsAutoTitle) {
         const autoTitle = deriveTitleFromFirstMessage(text);
-        await backendClient.updateSessionTitle(activeId, autoTitle);
+        await backendClient.updateSessionTitle(sessionForSend, autoTitle);
         setChats((prev) =>
           prev.map((c) =>
-            c.id === activeId ? { ...c, title: autoTitle } : c
+            c.id === sessionForSend ? { ...c, title: autoTitle } : c
           )
         );
       }
@@ -148,19 +152,22 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       const reply = await backendClient.sendUiMessages(
         chosenModel,
         conversation,
-        activeId
+        sessionForSend
       );
 
-      setActiveMessages((prev) => [...prev, reply]);
+      setActiveMessages((prev) =>
+        activeIdRef.current === sessionForSend ? [...prev, reply] : prev
+      );
 
       await loadHistory();
     },
-    [activeId, chats, loadHistory, resolveModel]
+    [activeMessages, chats, loadHistory, resolveModel]
   );
 
   const sendImage = React.useCallback(
     async (file: File, model?: string) => {
-      if (!activeId) return;
+      const sessionForSend = activeIdRef.current;
+      if (!sessionForSend) return;
 
       const chosenModel = resolveModel(model);
       const dataUrl = await fileToDataUrl(file);
@@ -174,25 +181,23 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         createdAt: new Date().toISOString(),
       };
 
-      const conversation = await new Promise<UiMessage[]>((resolve) => {
-        setActiveMessages((prev) => {
-          const next = [...prev, userMsg];
-          resolve(next);
-          return next;
-        });
-      });
+      const conversation = [...activeMessages, userMsg];
 
-      const chatMeta = chats.find((c) => c.id === activeId);
+      setActiveMessages((prev) =>
+        activeIdRef.current === sessionForSend ? [...prev, userMsg] : prev
+      );
+
+      const chatMeta = chats.find((c) => c.id === sessionForSend);
       const needsAutoTitle =
         chatMeta && (!chatMeta.title || chatMeta.title === "New Chat");
       if (needsAutoTitle) {
         const autoTitle = file.name
           ? `Image: ${file.name}`
           : "Image upload";
-        await backendClient.updateSessionTitle(activeId, autoTitle);
+        await backendClient.updateSessionTitle(sessionForSend, autoTitle);
         setChats((prev) =>
           prev.map((c) =>
-            c.id === activeId ? { ...c, title: autoTitle } : c
+            c.id === sessionForSend ? { ...c, title: autoTitle } : c
           )
         );
       }
@@ -200,13 +205,15 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       const reply = await backendClient.sendUiMessages(
         chosenModel,
         conversation,
-        activeId
+        sessionForSend
       );
 
-      setActiveMessages((prev) => [...prev, reply]);
+      setActiveMessages((prev) =>
+        activeIdRef.current === sessionForSend ? [...prev, reply] : prev
+      );
       await loadHistory();
     },
-    [activeId, chats, loadHistory, resolveModel]
+    [activeMessages, chats, loadHistory, resolveModel]
   );
 
   React.useEffect(() => {
