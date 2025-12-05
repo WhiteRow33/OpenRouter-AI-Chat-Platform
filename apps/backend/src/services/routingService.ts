@@ -1,12 +1,21 @@
-import { trace, SpanStatusCode } from "@opentelemetry/api";
 import { ApiMessage } from "@shared/types/api";
 import { Model } from "@shared/types/models";
 import {
   OpenRouterChatResponse,
   OpenRouterModelsResponse,
 } from "./openrouter-types";
+import { runWithSpan } from "./tracingUtils";
 
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1";
+
+const hasImageSupport = (architecture?: {
+  modality?: string | null;
+  input_modalities?: string[];
+}) => {
+  if (!architecture) return false;
+  if (architecture.input_modalities?.includes("image")) return true;
+  return (architecture.modality || "").includes("image");
+};
 
 class RoutingService {
   private apiKey: string;
@@ -19,7 +28,6 @@ class RoutingService {
       }) => Promise<OpenRouterChatResponse>;
     };
   }>;
-  private tracer = trace.getTracer("routing-service");
 
   constructor() {
     this.apiKey = process.env.OPENROUTER_API_KEY || "";
@@ -45,10 +53,13 @@ class RoutingService {
     model: string,
     messages: ApiMessage[]
   ): Promise<OpenRouterChatResponse> {
-    return this.tracer.startActiveSpan("openrouter.chat", async (span) => {
-      try {
-        span.setAttribute("model", model);
-        span.setAttribute("messages.count", messages.length);
+    return runWithSpan(
+      "openrouter.chat",
+      async (span) => {
+        span.setAttribute("ai.model.id", model);
+        span.setAttribute("chat.messages.count", messages.length);
+        span.setAttribute("peer.service", "openrouter");
+        span.setAttribute("openrouter.request.stream", false);
 
         const client = await this.clientPromise;
 
@@ -58,24 +69,34 @@ class RoutingService {
           stream: false,
         })) as OpenRouterChatResponse;
 
-        span.setStatus({ code: SpanStatusCode.OK });
+        const assistant = data.choices?.[0]?.message;
+        if (assistant) {
+          span.setAttribute("chat.response.role", assistant.role);
+          span.setAttribute(
+            "chat.response.tokens",
+            data.usage?.completion_tokens ?? 0
+          );
+        }
+
+        if (data.id) {
+          span.setAttribute("openrouter.response.id", data.id);
+        }
+
         return data;
-      } catch (error) {
-        span.setStatus({
-          code: SpanStatusCode.ERROR,
-          message: error instanceof Error ? error.message : "Unknown error",
-        });
-        throw error;
-      } finally {
-        span.end();
-      }
-    });
+      },
+      {},
+      "routing-service"
+    );
   }
 
-
   async getModels(): Promise<Model[]> {
-    return this.tracer.startActiveSpan("openrouter.getModels", async (span) => {
-      try {
+    return runWithSpan(
+      "openrouter.getModels",
+      async (span) => {
+        span.setAttribute("peer.service", "openrouter");
+        span.setAttribute("http.method", "GET");
+        span.setAttribute("http.url", `${OPENROUTER_API_URL}/models`);
+
         const response = await fetch(`${OPENROUTER_API_URL}/models`, {
           method: "GET",
           headers: {
@@ -85,7 +106,7 @@ class RoutingService {
 
         if (!response.ok) {
           const errorText = await response.text();
-          span.setStatus({ code: SpanStatusCode.ERROR, message: errorText });
+          span.setAttribute("http.status_code", response.status);
           throw new Error(
             `OpenRouter API error: ${response.status} - ${errorText}`
           );
@@ -93,8 +114,7 @@ class RoutingService {
 
         const data = (await response.json()) as OpenRouterModelsResponse;
 
-        span.setAttribute("models.count", data.data.length);
-        span.setStatus({ code: SpanStatusCode.OK });
+        span.setAttribute("openrouter.models.count", data.data.length);
 
         return data.data.map((m) => ({
           id: m.id,
@@ -102,17 +122,13 @@ class RoutingService {
           description: m.description,
           context_length: m.context_length,
           pricing: m.pricing,
+          architecture: m.architecture,
+          multimodal: hasImageSupport(m.architecture),
         }));
-      } catch (error) {
-        span.setStatus({
-          code: SpanStatusCode.ERROR,
-          message: error instanceof Error ? error.message : "Unknown error",
-        });
-        throw error;
-      } finally {
-        span.end();
-      }
-    });
+      },
+      {},
+      "routing-service"
+    );
   }
 }
 

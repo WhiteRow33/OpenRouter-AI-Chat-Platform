@@ -9,6 +9,12 @@ export interface Model {
     prompt: string;
     completion: string;
   };
+  architecture?: {
+    modality?: string | null;
+    input_modalities?: string[];
+    output_modalities?: string[];
+  };
+  multimodal?: boolean;
 }
 
 export interface ModelsResponse {

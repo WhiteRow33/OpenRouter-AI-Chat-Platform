@@ -25,6 +25,22 @@
   margin: 0 auto;
 }
 
+.model-select {
+  width: 70%;
+  max-width: 67rem;
+  margin-bottom: 0.8rem;
+  align-self: center;
+}
+
+.model-select select {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(40, 42, 70, 0.95);
+  color: #fff;
+}
+
 .message {
   max-width: 70%;
   padding: 1rem 1.4rem;
@@ -52,6 +68,17 @@
 .message.assistant.pending {
   font-style: italic;
   opacity: 0.7;
+}
+
+.message .text-part {
+  margin: 0;
+}
+
+.message-image {
+  margin-top: 0.6rem;
+  max-width: 100%;
+  border-radius: 0.75rem;
+  display: block;
 }
 
 .chats::-webkit-scrollbar {
@@ -140,4 +167,15 @@
   right: 1rem;
   color: rgba(255, 255, 255, 0.4);
   font-size: 1.2rem;
+}
+
+.image-upload-btn {
+  cursor: pointer;
+  font-size: 20px;
+  margin-right: 8px;
+  display: flex;
+  align-items: center;
+}
+.image-upload-btn:hover {
+  opacity: 0.8;
 }

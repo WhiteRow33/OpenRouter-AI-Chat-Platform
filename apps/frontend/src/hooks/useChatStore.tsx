@@ -1,31 +1,42 @@
 import * as React from "react";
 import { backendClient } from "../api/backendClient";
 
-import { ChatRow } from "@shared/types/ui";
-import { UiMessage } from "@shared/types/ui";
-import { HistoryEntry } from "@shared/types/models";
+import { ChatRow, UiMessage } from "@shared/types/ui";
+import { HistoryEntry, Model } from "@shared/types/models";
 import { deriveTitleFromFirstMessage } from "../components/ChatTitle";
 
 type Store = {
   chats: ChatRow[];
   activeId: string | null;
   activeMessages: UiMessage[];
+  availableModels: Model[];
 
   selectChat: (id: string) => Promise<void>;
   createChat: () => Promise<void>;
   renameChat: (id: string, title: string) => Promise<void>;
   deleteChat: (id: string) => Promise<void>;
-  send: (text: string) => Promise<void>;
+  send: (text: string, model?: string) => Promise<void>;
+  sendImage: (file: File, model?: string) => Promise<void>;
 };
 
+const DEFAULT_MODEL = "amazon/nova-2-lite-v1:free";
+
 const ChatContext = React.createContext<Store | null>(null);
+
+const fileToDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 
 export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const [chats, setChats] = React.useState<ChatRow[]>([]);
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const [activeMessages, setActiveMessages] = React.useState<UiMessage[]>([]);
+  const [availableModels, setAvailableModels] = React.useState<Model[]>([]);
 
-  
   const selectChat = React.useCallback(async (sessionId: string) => {
     const session: HistoryEntry = await backendClient.getSession(sessionId);
 
@@ -53,23 +64,31 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
     setChats(rows);
 
-    // auto-select first session if none selected
     if (!activeId && rows.length > 0) {
       await selectChat(rows[0].id);
     }
   }, [activeId, selectChat]);
 
+  const loadModels = React.useCallback(async () => {
+    const res = await backendClient.getModels();
+    setAvailableModels(res.models);
+  }, []);
+
+  const resolveModel = React.useCallback(
+    (model?: string) => model || availableModels[0]?.id || DEFAULT_MODEL,
+    [availableModels]
+  );
 
   const createChat = React.useCallback(async () => {
     const res = await backendClient.chat({
-      model: "amazon/nova-2-lite-v1:free",
+      model: resolveModel(),
       messages: [],
     });
 
     backendClient.setSession(res.sessionId);
     await loadHistory();
     await selectChat(res.sessionId);
-  }, [loadHistory, selectChat]);
+  }, [loadHistory, resolveModel, selectChat]);
 
   const renameChat = React.useCallback(async (id: string, title: string) => {
     await backendClient.updateSessionTitle(id, title);
@@ -84,7 +103,6 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       await backendClient.deleteSession(id);
 
       await loadHistory();
-
       if (activeId === id) {
         setActiveId(null);
         setActiveMessages([]);
@@ -94,8 +112,10 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   );
 
   const send = React.useCallback(
-    async (text: string) => {
+    async (text: string, model?: string) => {
       if (!activeId) return;
+
+      const chosenModel = resolveModel(model);
 
       const userMsg: UiMessage = {
         id: crypto.randomUUID(),
@@ -104,9 +124,14 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         createdAt: new Date().toISOString(),
       };
 
-      setActiveMessages((prev) => [...prev, userMsg]);
+      const conversation = await new Promise<UiMessage[]>((resolve) => {
+        setActiveMessages((prev) => {
+          const next = [...prev, userMsg];
+          resolve(next);
+          return next;
+        });
+      });
 
-      // Auto-title the chat on first user message if still default
       const chatMeta = chats.find((c) => c.id === activeId);
       const needsAutoTitle =
         chatMeta && (!chatMeta.title || chatMeta.title === "New Chat");
@@ -114,14 +139,15 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         const autoTitle = deriveTitleFromFirstMessage(text);
         await backendClient.updateSessionTitle(activeId, autoTitle);
         setChats((prev) =>
-          prev.map((c) => (c.id === activeId ? { ...c, title: autoTitle } : c))
+          prev.map((c) =>
+            c.id === activeId ? { ...c, title: autoTitle } : c
+          )
         );
       }
 
-      // ask backend
       const reply = await backendClient.sendUiMessages(
-        "amazon/nova-2-lite-v1:free",
-        [...activeMessages, userMsg],
+        chosenModel,
+        conversation,
         activeId
       );
 
@@ -129,24 +155,79 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
       await loadHistory();
     },
-    [activeId, activeMessages, loadHistory, chats]
+    [activeId, chats, loadHistory, resolveModel]
   );
 
-  // Load on mount
+  const sendImage = React.useCallback(
+    async (file: File, model?: string) => {
+      if (!activeId) return;
+
+      const chosenModel = resolveModel(model);
+      const dataUrl = await fileToDataUrl(file);
+
+      const userMsg: UiMessage = {
+        id: crypto.randomUUID(),
+        role: "user",
+        content: [
+          { type: "image_url", image_url: { url: dataUrl, detail: "auto" } },
+        ],
+        createdAt: new Date().toISOString(),
+      };
+
+      const conversation = await new Promise<UiMessage[]>((resolve) => {
+        setActiveMessages((prev) => {
+          const next = [...prev, userMsg];
+          resolve(next);
+          return next;
+        });
+      });
+
+      const chatMeta = chats.find((c) => c.id === activeId);
+      const needsAutoTitle =
+        chatMeta && (!chatMeta.title || chatMeta.title === "New Chat");
+      if (needsAutoTitle) {
+        const autoTitle = file.name
+          ? `Image: ${file.name}`
+          : "Image upload";
+        await backendClient.updateSessionTitle(activeId, autoTitle);
+        setChats((prev) =>
+          prev.map((c) =>
+            c.id === activeId ? { ...c, title: autoTitle } : c
+          )
+        );
+      }
+
+      const reply = await backendClient.sendUiMessages(
+        chosenModel,
+        conversation,
+        activeId
+      );
+
+      setActiveMessages((prev) => [...prev, reply]);
+      await loadHistory();
+    },
+    [activeId, chats, loadHistory, resolveModel]
+  );
+
   React.useEffect(() => {
-    loadHistory();
-  }, [loadHistory]);
+    loadHistory().catch((err) =>
+      console.error("Failed to load history", err)
+    );
+    loadModels().catch((err) => console.error("Failed to load models", err));
+  }, [loadHistory, loadModels]);
 
   const value: Store = {
     chats,
     activeId,
     activeMessages,
+    availableModels,
 
     selectChat,
     createChat,
     renameChat,
     deleteChat,
     send,
+    sendImage,
   };
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

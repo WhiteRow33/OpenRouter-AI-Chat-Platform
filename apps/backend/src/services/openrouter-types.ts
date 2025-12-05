@@ -11,6 +11,11 @@ export interface OpenRouterChatResponse {
   choices: {
     message: ApiMessage;
   }[];
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+  };
 }
 
 export interface OpenRouterModelsResponse {
@@ -19,6 +24,11 @@ export interface OpenRouterModelsResponse {
     name: string;
     description?: string;
     context_length?: number;
+    architecture?: {
+      modality?: string | null;
+      input_modalities?: string[];
+      output_modalities?: string[];
+    };
     pricing?: {
       prompt: string;
       completion: string;

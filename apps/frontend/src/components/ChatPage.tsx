@@ -15,6 +15,8 @@ function ChatContent() {
     renameChat,
     deleteChat,
     send,
+    sendImage,
+    availableModels,
   } = useChatStore();
 
   const [collapsed, setCollapsed] = React.useState(false);
@@ -25,7 +27,7 @@ function ChatContent() {
         className="collapseToggle"
         onClick={() => setCollapsed((c) => !c)}
       >
-        {collapsed ? "›" : "‹"}
+        {collapsed ? "<" : ">"}
       </button>
 
       <Sidebar
@@ -41,7 +43,9 @@ function ChatContent() {
       <ChatWindow
         activeId={activeId}
         messages={activeMessages}
-        onSend={send}
+        onSend={(text, model) => send(text, model)}
+        onSendImage={(file, model) => sendImage(file, model)}
+        availableModels={availableModels}
       />
     </div>
   );

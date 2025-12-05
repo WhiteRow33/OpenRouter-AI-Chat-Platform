@@ -1,14 +1,49 @@
-import { ApiMessage, ChatRequest, ChatResponse } from "@shared/types/api";
-import { HistoryEntry, HistoryResponse, Model, ModelsResponse } from "@shared/types/models";
-import { UiMessage } from "@shared/types/ui";
+import {
+  ApiContentPart,
+  ApiMessage,
+  ChatRequest,
+  ChatResponse,
+} from "@shared/types/api";
+import {
+  HistoryEntry,
+  HistoryResponse,
+  ModelsResponse,
+} from "@shared/types/models";
+import { UiContentPart, UiMessage } from "@shared/types/ui";
 
-// Backend runs on 3001 by default (see apps/backend/.env PORT), so point there unless overridden.
-const API_BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3001";
+const API_BASE_URL =
+  process.env.REACT_APP_API_URL || "http://localhost:3001";
+
+const toApiContent = (
+  content: UiMessage["content"]
+): ApiMessage["content"] => {
+  if (typeof content === "string") return content;
+  const parts = Array.isArray(content) ? content : [];
+  return parts.map(
+    (part): ApiContentPart =>
+      part.type === "text"
+        ? { type: "text", text: part.text }
+        : { type: "image_url", image_url: { ...part.image_url } }
+  );
+};
+
+const toUiContent = (
+  content: ApiMessage["content"]
+): UiMessage["content"] => {
+  if (typeof content === "string") return content;
+  const parts = Array.isArray(content) ? content : [];
+  return parts.map(
+    (part): UiContentPart =>
+      part.type === "text"
+        ? { type: "text", text: part.text }
+        : { type: "image_url", image_url: { ...part.image_url } }
+  );
+};
 
 function uiToApiMessage(msg: UiMessage): ApiMessage {
   return {
     role: msg.role,
-    content: msg.content,
+    content: toApiContent(msg.content),
   };
 }
 
@@ -16,7 +51,7 @@ function apiToUiMessage(api: ApiMessage): UiMessage {
   return {
     id: crypto.randomUUID(),
     role: api.role,
-    content: api.content,
+    content: toUiContent(api.content),
     createdAt: new Date().toISOString(),
   };
 }
@@ -36,7 +71,6 @@ class BackendClient {
   ): Promise<UiMessage> {
     const apiMessages = uiMessages.map(uiToApiMessage);
 
-    // Prefer explicitly provided sessionId (active chat), otherwise fall back to stored one.
     if (sessionId) {
       this.currentSessionId = sessionId;
     }
