@@ -144,6 +144,7 @@ docker-compose.yml            # Jaeger + backend
 - **Graceful shutdown**: SIGINT/SIGTERM handlers stop the HTTP server and flush/shutdown the OpenTelemetry SDK to avoid span loss.
 
 ## Bonus Features
-- UX polish: inline rename, keyboard shortcuts (F2 to rename, Ctrl/Cmd+Shift+O for new chat, Delete to remove), confirmation modal, sidebar collapse.
+- UX polish: inline rename, keyboard shortcuts (F2 to rename, Ctrl/Cmd+Shift+O for new chat, Delete to remove), image upload support, confirmation modal, and sidebar collapse.
+- The application automatically generates a conversation title based on the user's first message, providing cleaner session organization without requiring manual naming.
 - Better errors: user-facing fallback message when the model is unavailable; traced exceptions for operators.
 - Extra tracing detail: spans for cache/history operations and model metadata counts for faster debugging.
