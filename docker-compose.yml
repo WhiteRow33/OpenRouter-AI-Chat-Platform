@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   jaeger:
     image: jaegertracing/all-in-one:1.52
@@ -17,8 +15,8 @@ services:
 
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: apps/backend/Dockerfile
     container_name: openrouter-backend
     ports:
       - "3001:3001"

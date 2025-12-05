@@ -1,66 +1,69 @@
+import { trace, SpanStatusCode } from "@opentelemetry/api";
+import { ApiMessage } from "@shared/types/api";
+import { Model } from "@shared/types/models";
 import {
-  OpenRouterChatRequest,
   OpenRouterChatResponse,
   OpenRouterModelsResponse,
-  Message,
-  Model,
-} from '../types';
-import { trace, SpanStatusCode } from '@opentelemetry/api';
+} from "./openrouter-types";
 
-const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1';
+const OPENROUTER_API_URL = "https://openrouter.ai/api/v1";
 
-/**
- * Routing service for OpenRouter API integration
- */
 class RoutingService {
   private apiKey: string;
-  private tracer = trace.getTracer('routing-service');
+  private clientPromise: Promise<{
+    chat: {
+      send: (args: {
+        model: string;
+        messages: ApiMessage[];
+        stream?: boolean;
+      }) => Promise<OpenRouterChatResponse>;
+    };
+  }>;
+  private tracer = trace.getTracer("routing-service");
 
   constructor() {
-    this.apiKey = process.env.OPENROUTER_API_KEY || '';
+    this.apiKey = process.env.OPENROUTER_API_KEY || "";
     if (!this.apiKey) {
-      console.warn('OPENROUTER_API_KEY is not set. API calls will fail.');
+      console.warn("OPENROUTER_API_KEY is not set. API calls will fail.");
     }
+
+    const headers = {
+      "HTTP-Referer": process.env.APP_URL || "http://localhost:3000",
+      "X-Title": "OpenRouter AI Chat Platform",
+    };
+
+    this.clientPromise = import("@openrouter/sdk").then(
+      ({ OpenRouter }: any) =>
+        new OpenRouter({
+          apiKey: this.apiKey,
+          defaultHeaders: headers,
+        } as any)
+    );
   }
 
-  /**
-   * Send a chat completion request to OpenRouter
-   */
-  async chat(model: string, messages: Message[]): Promise<OpenRouterChatResponse> {
-    return this.tracer.startActiveSpan('openrouter.chat', async (span) => {
+  async chat(
+    model: string,
+    messages: ApiMessage[]
+  ): Promise<OpenRouterChatResponse> {
+    return this.tracer.startActiveSpan("openrouter.chat", async (span) => {
       try {
-        span.setAttribute('model', model);
-        span.setAttribute('messages.count', messages.length);
+        span.setAttribute("model", model);
+        span.setAttribute("messages.count", messages.length);
 
-        const request: OpenRouterChatRequest = {
+        const client = await this.clientPromise;
+
+        const data = (await client.chat.send({
           model,
           messages,
-        };
+          stream: false,
+        })) as OpenRouterChatResponse;
 
-        const response = await fetch(`${OPENROUTER_API_URL}/chat/completions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${this.apiKey}`,
-            'HTTP-Referer': process.env.APP_URL || 'http://localhost:3000',
-            'X-Title': 'OpenRouter AI Chat Platform',
-          },
-          body: JSON.stringify(request),
-        });
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          span.setStatus({ code: SpanStatusCode.ERROR, message: errorText });
-          throw new Error(`OpenRouter API error: ${response.status} - ${errorText}`);
-        }
-
-        const data = await response.json() as OpenRouterChatResponse;
         span.setStatus({ code: SpanStatusCode.OK });
         return data;
       } catch (error) {
         span.setStatus({
           code: SpanStatusCode.ERROR,
-          message: error instanceof Error ? error.message : 'Unknown error',
+          message: error instanceof Error ? error.message : "Unknown error",
         });
         throw error;
       } finally {
@@ -69,32 +72,33 @@ class RoutingService {
     });
   }
 
-  /**
-   * Get available models from OpenRouter
-   */
+
   async getModels(): Promise<Model[]> {
-    return this.tracer.startActiveSpan('openrouter.getModels', async (span) => {
+    return this.tracer.startActiveSpan("openrouter.getModels", async (span) => {
       try {
         const response = await fetch(`${OPENROUTER_API_URL}/models`, {
-          method: 'GET',
+          method: "GET",
           headers: {
-            'Authorization': `Bearer ${this.apiKey}`,
+            Authorization: `Bearer ${this.apiKey}`,
           },
         });
 
         if (!response.ok) {
           const errorText = await response.text();
           span.setStatus({ code: SpanStatusCode.ERROR, message: errorText });
-          throw new Error(`OpenRouter API error: ${response.status} - ${errorText}`);
+          throw new Error(
+            `OpenRouter API error: ${response.status} - ${errorText}`
+          );
         }
 
-        const data = await response.json() as OpenRouterModelsResponse;
-        span.setAttribute('models.count', data.data.length);
+        const data = (await response.json()) as OpenRouterModelsResponse;
+
+        span.setAttribute("models.count", data.data.length);
         span.setStatus({ code: SpanStatusCode.OK });
 
         return data.data.map((m) => ({
           id: m.id,
-          name: m.name,
+          name: m.name ?? m.id,
           description: m.description,
           context_length: m.context_length,
           pricing: m.pricing,
@@ -102,7 +106,7 @@ class RoutingService {
       } catch (error) {
         span.setStatus({
           code: SpanStatusCode.ERROR,
-          message: error instanceof Error ? error.message : 'Unknown error',
+          message: error instanceof Error ? error.message : "Unknown error",
         });
         throw error;
       } finally {
@@ -112,5 +116,4 @@ class RoutingService {
   }
 }
 
-// Export singleton instance
 export const routingService = new RoutingService();

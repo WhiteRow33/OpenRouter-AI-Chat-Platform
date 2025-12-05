@@ -1,4 +1,3 @@
-/** Types for the OpenRouter AI Chat Platform */
 import { ApiMessage, ChatRequest, ChatResponse } from '@shared/types/api';
 import {
   HistoryEntry,
@@ -7,7 +6,7 @@ import {
   ModelsResponse,
 } from '@shared/types/models';
 
-// Re-export shared API-facing types so backend stays aligned with the frontend
+// Re-export shared API-facing types for convenience
 export type Message = ApiMessage;
 export type {
   ApiMessage,

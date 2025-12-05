@@ -10,7 +10,6 @@ function ChatContent() {
     chats,
     activeId,
     activeMessages,
-    messagesByChat,
     selectChat,
     createChat,
     renameChat,
@@ -20,34 +19,11 @@ function ChatContent() {
 
   const [collapsed, setCollapsed] = React.useState(false);
 
-  const downloadBackup = React.useCallback(() => {
-    const payload = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      ui: { activeId },
-      chats,
-      messagesByChat,
-    };
-
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: "application/json",
-    });
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "chat_backup.json";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  }, [activeId, chats, messagesByChat]);
-
   return (
     <div className={`app-layout ${collapsed ? "collapsed" : ""}`}>
-      <button 
+      <button
         className="collapseToggle"
-        onClick={() => setCollapsed(c => !c)}
+        onClick={() => setCollapsed((c) => !c)}
       >
         {collapsed ? "›" : "‹"}
       </button>
@@ -59,10 +35,14 @@ function ChatContent() {
         onCreateChat={createChat}
         onRenameChat={renameChat}
         onDeleteChat={deleteChat}
-        onDownloadBackup={downloadBackup}
-        onToggleSidebar={() => setCollapsed(c => !c)}
+        onToggleSidebar={() => setCollapsed((c) => !c)}
       />
-      <ChatWindow activeId={activeId} messages={activeMessages} onSend={send} />
+
+      <ChatWindow
+        activeId={activeId}
+        messages={activeMessages}
+        onSend={send}
+      />
     </div>
   );
 }

@@ -1,4 +1,3 @@
-// Initialize telemetry first before any other imports
 import { telemetryService } from './services/telemetryService';
 telemetryService.initialize();
 
@@ -10,7 +9,6 @@ import chatRoutes from './routes/chat';
 import modelsRoutes from './routes/models';
 import historyRoutes from './routes/history';
 
-// Load environment variables
 dotenv.config();
 
 const app = express();
@@ -36,7 +34,6 @@ const server = app.listen(PORT, () => {
   console.log(`Health check: http://localhost:${PORT}/health`);
 });
 
-// Graceful shutdown
 process.on('SIGTERM', async () => {
   console.log('SIGTERM received, shutting down gracefully');
   await telemetryService.shutdown();

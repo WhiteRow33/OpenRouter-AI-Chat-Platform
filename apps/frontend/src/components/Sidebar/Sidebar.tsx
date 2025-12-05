@@ -1,24 +1,20 @@
 import React, { MouseEvent } from "react";
 import RowActions from "./RowActions";
-import ChatTitle from "../../utils/ChatTitle";
+import ChatTitle from "../ChatTitle";
 import ConfirmModal from "./ConfirmModal";
 import "../../App.css";
 import "./Sidebar.css";
 
-export interface ChatRow {
-  id: string;
-  title: string;
-  updatedAt: string; 
-}
+import { ChatRow } from "@shared/types/ui";
 
 interface SidebarProps {
   chats: ChatRow[];
   activeId: string | null;
-  onSelectChat: (id: string) => void;
-  onCreateChat: (title?: string) => string;
-  onRenameChat: (id: string, title: string) => void;
-  onDeleteChat: (id: string) => void;
-  onDownloadBackup: () => void;
+
+  onSelectChat: (id: string) => Promise<void>;
+  onCreateChat: () => Promise<void>;
+  onRenameChat: (id: string, title: string) => Promise<void>;
+  onDeleteChat: (id: string) => Promise<void>;
   onToggleSidebar: () => void;
 }
 
@@ -29,32 +25,38 @@ export default function Sidebar({
   onCreateChat,
   onRenameChat,
   onDeleteChat,
-  onDownloadBackup,
   onToggleSidebar,
 }: SidebarProps) {
+
   const [editingId, setEditingId] = React.useState<string | null>(null);
-  const [confirmInfo, setConfirmInfo] = React.useState<{ id: string; title: string } | null>(null);
+  const [confirmInfo, setConfirmInfo] =
+    React.useState<{ id: string; title: string } | null>(null);
 
   const requestDelete = React.useCallback(
     (id: string) => {
-      const target = chats.find(c => c.id === id);
-      setConfirmInfo({ id, title: target?.title || "this chat" });
+      const target = chats.find((c) => c.id === id);
+      setConfirmInfo({ id, title: target?.title ?? "this chat" });
     },
     [chats]
   );
 
-  // keyboard shortcuts (F2 to rename, Ctrl/Cmd+Shift+O new chat, Delete to delete active)
+  // Keyboard shortcuts
   React.useEffect(() => {
     const isTypingTarget = (el: EventTarget | null): el is HTMLElement => {
       const node = el as HTMLElement | null;
-      return !!node && (node.tagName === "INPUT" || node.tagName === "TEXTAREA" || (node as any).isContentEditable);
+      return (
+        !!node &&
+        (node.tagName === "INPUT" ||
+          node.tagName === "TEXTAREA" ||
+          (node as any).isContentEditable)
+      );
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target)) return;
 
-      if (e.key === "F2") {
-        if (activeId) setEditingId(activeId);
+      if (e.key === "F2" && activeId) {
+        setEditingId(activeId);
         return;
       }
 
@@ -67,8 +69,7 @@ export default function Sidebar({
 
       if ((e.key === "Delete" || e.key === "Backspace") && activeId) {
         e.preventDefault();
-        if (editingId) return;
-        requestDelete(activeId);
+        if (!editingId) requestDelete(activeId);
       }
     };
 
@@ -82,15 +83,16 @@ export default function Sidebar({
         <div className="upperTopSide">
           <span className="brand">Test Chat</span>
         </div>
-
+        
         <button className="newChat" onClick={() => onCreateChat()}>
           New Chat
         </button>
-        <div className="chatHistory">Chats</div>
-        <div className="bottomTopSide" style={{ marginTop: "12px" }}>
 
+        <div className="chatHistory">Chats</div>
+
+        <div className="bottomTopSide" style={{ marginTop: "12px" }}>
           <ul className="chatList">
-            {chats.map(chat => {
+            {chats.map((chat) => {
               const isActive = chat.id === activeId;
               const isEditing = chat.id === editingId;
 
@@ -107,12 +109,13 @@ export default function Sidebar({
                       e?.stopPropagation();
                       setEditingId(chat.id);
                     }}
-                    finishEdit={(val: string) => {
-                      onRenameChat(chat.id, val.trim());
+                    finishEdit={async (title: string) => {
+                      await onRenameChat(chat.id, title.trim());
                       setEditingId(null);
                     }}
                     cancelEdit={() => setEditingId(null)}
                   />
+
                   <RowActions
                     chat={chat}
                     onStartRename={() => setEditingId(chat.id)}
@@ -126,20 +129,14 @@ export default function Sidebar({
       </div>
 
       <div className="lowerSide">
-        <button className="downloadBtn" onClick={onDownloadBackup}>
-          Download History
-        </button>
-        <div />
-        <div />
-
         <ConfirmModal
           open={!!confirmInfo}
           title="Delete chat?"
           message={`“${confirmInfo?.title ?? ""}” will be permanently removed.`}
           confirmText="Delete"
           cancelText="Cancel"
-          onConfirm={() => {
-            if (confirmInfo) onDeleteChat(confirmInfo.id);
+          onConfirm={async () => {
+            if (confirmInfo) await onDeleteChat(confirmInfo.id);
             setConfirmInfo(null);
           }}
           onCancel={() => setConfirmInfo(null)}

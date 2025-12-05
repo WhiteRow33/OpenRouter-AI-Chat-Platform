@@ -2,6 +2,7 @@ import { ApiMessage, ChatRequest, ChatResponse } from "@shared/types/api";
 import { HistoryEntry, HistoryResponse, Model, ModelsResponse } from "@shared/types/models";
 import { UiMessage } from "@shared/types/ui";
 
+// Backend runs on 3001 by default (see apps/backend/.env PORT), so point there unless overridden.
 const API_BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3001";
 
 function uiToApiMessage(msg: UiMessage): ApiMessage {
@@ -30,14 +31,20 @@ class BackendClient {
 
   async sendUiMessages(
     model: string,
-    uiMessages: UiMessage[]
+    uiMessages: UiMessage[],
+    sessionId?: string
   ): Promise<UiMessage> {
     const apiMessages = uiMessages.map(uiToApiMessage);
+
+    // Prefer explicitly provided sessionId (active chat), otherwise fall back to stored one.
+    if (sessionId) {
+      this.currentSessionId = sessionId;
+    }
 
     const request: ChatRequest = {
       model,
       messages: apiMessages,
-      sessionId: this.currentSessionId ?? undefined,
+      sessionId: sessionId ?? this.currentSessionId ?? undefined,
     };
 
     const response = await this.chat(request);
@@ -64,6 +71,10 @@ class BackendClient {
 
   resetSession() {
     this.currentSessionId = null;
+  }
+
+  setSession(sessionId: string | null) {
+    this.currentSessionId = sessionId;
   }
 
   async getModels(): Promise<ModelsResponse> {
