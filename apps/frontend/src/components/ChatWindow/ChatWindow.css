@@ -76,7 +76,10 @@
 
 .message-image {
   margin-top: 0.6rem;
-  max-width: 100%;
+  max-width: 260px;
+  max-height: 260px;
+  width: auto;
+  height: auto;
   border-radius: 0.75rem;
   display: block;
 }

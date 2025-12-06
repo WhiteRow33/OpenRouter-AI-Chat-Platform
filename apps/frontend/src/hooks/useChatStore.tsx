@@ -37,6 +37,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const [activeMessages, setActiveMessages] = React.useState<UiMessage[]>([]);
   const [availableModels, setAvailableModels] = React.useState<Model[]>([]);
   const activeIdRef = React.useRef<string | null>(null);
+  const autoCreatingRef = React.useRef(false);
 
   React.useEffect(() => {
     activeIdRef.current = activeId;
@@ -222,6 +223,27 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     );
     loadModels().catch((err) => console.error("Failed to load models", err));
   }, [loadHistory, loadModels]);
+
+  // Auto-select first session or create one on initial load.
+  React.useEffect(() => {
+    const ensureActive = async () => {
+      if (activeIdRef.current) return;
+      if (chats.length > 0) {
+        await selectChat(chats[0].id);
+        return;
+      }
+      if (autoCreatingRef.current) return;
+      autoCreatingRef.current = true;
+      try {
+        await createChat();
+      } finally {
+        autoCreatingRef.current = false;
+      }
+    };
+    ensureActive().catch((err) =>
+      console.error("Failed to ensure active session", err)
+    );
+  }, [chats, selectChat, createChat]);
 
   const value: Store = {
     chats,
