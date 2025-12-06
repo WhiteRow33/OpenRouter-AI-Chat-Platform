@@ -39,6 +39,20 @@
   border: 1px solid rgba(255, 255, 255, 0.15);
   background: rgba(40, 42, 70, 0.95);
   color: #fff;
+  max-height: 44px;
+  overflow-y: auto;
+  padding-right: 2.5rem;
+}
+
+.model-select select::-webkit-scrollbar {
+  width: 10px;
+}
+.model-select select::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+}
+.model-select select::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
 }
 
 .message {
@@ -72,6 +86,17 @@
 
 .message .text-part {
   margin: 0;
+}
+
+.message-heading {
+  margin: 0.2rem 0 0.4rem;
+  font-weight: 700;
+  font-size: 1.5rem;
+}
+
+.message-list {
+  margin: 0.4rem 0 0.4rem 1.2rem;
+  padding-left: 1rem;
 }
 
 .message-image {

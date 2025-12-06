@@ -90,7 +90,7 @@ export default function ChatWindow({
 
   const renderContent = (content: Message["content"]) => {
     if (typeof content === "string") {
-      return <p className="text-part">{content}</p>;
+      return renderFormattedText(content);
     }
 
     const parts = Array.isArray(content) ? (content as UiContentPart[]) : [];
@@ -162,3 +162,110 @@ export default function ChatWindow({
     </div>
   );
 }
+
+const renderFormattedText = (text: string) => {
+  const lines = text.split(/\r?\n/);
+  const elements: React.ReactNode[] = [];
+  let listItems: React.ReactNode[] = [];
+
+  const flushList = () => {
+    if (listItems.length > 0) {
+      elements.push(
+        <ul className="message-list" key={`list-${elements.length}`}>
+          {listItems}
+        </ul>
+      );
+      listItems = [];
+    }
+  };
+
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim();
+
+    if (/^[-*]\s+/.test(trimmed)) {
+      const itemText = trimmed.replace(/^[-*]\s+/, "");
+      listItems.push(
+        <li key={`li-${idx}`}>{renderInline(itemText, `li-${idx}`)}</li>
+      );
+      return;
+    }
+
+    flushList();
+
+    const headingMatch = /^(#{1,6})\s+(.*)/.exec(trimmed);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const content = headingMatch[2];
+      const HeadingTag = `h${Math.min(6, level)}` as keyof React.JSX.IntrinsicElements;
+      elements.push(
+        <HeadingTag className="message-heading" key={`h-${idx}`}>
+          {renderInline(content, `h-inline-${idx}`)}
+        </HeadingTag>
+      );
+      return;
+    }
+    if (trimmed === "") {
+      elements.push(<br key={`br-${idx}`} />);
+      return;
+    }
+
+    elements.push(
+      <p className="text-part" key={`p-${idx}`}>
+        {renderInline(line, `p-inline-${idx}`)}
+      </p>
+    );
+  });
+
+  flushList();
+  return elements;
+};
+
+const renderInline = (text: string, keyBase: string): React.ReactNode[] => {
+  const nodes: React.ReactNode[] = [];
+  let buffer = "";
+
+  const flush = () => {
+    if (buffer) {
+      nodes.push(<span key={`${keyBase}-${nodes.length}`}>{buffer}</span>);
+      buffer = "";
+    }
+  };
+
+  for (let i = 0; i < text.length; ) {
+    if (text.startsWith("**", i)) {
+      const end = text.indexOf("**", i + 2);
+      if (end !== -1) {
+        flush();
+        const inner = text.slice(i + 2, end);
+        nodes.push(
+          <strong key={`${keyBase}-b-${nodes.length}`}>
+            {renderInline(inner, `${keyBase}-b-${nodes.length}`)}
+          </strong>
+        );
+        i = end + 2;
+        continue;
+      }
+    }
+
+    if (text[i] === "*") {
+      const end = text.indexOf("*", i + 1);
+      if (end !== -1) {
+        flush();
+        const inner = text.slice(i + 1, end);
+        nodes.push(
+          <em key={`${keyBase}-i-${nodes.length}`}>
+            {renderInline(inner, `${keyBase}-i-${nodes.length}`)}
+          </em>
+        );
+        i = end + 1;
+        continue;
+      }
+    }
+
+    buffer += text[i];
+    i += 1;
+  }
+
+  flush();
+  return nodes;
+};
