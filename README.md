@@ -25,7 +25,7 @@ Local, front-to-back chat experience that talks to OpenRouter as the model gatew
 - **Telemetry**: OpenTelemetry NodeSDK with auto-instrumentation (Express + HTTP) plus custom spans for chat processing, OpenRouter calls, history operations, and in-memory storage.
 - **Tracing backend**: Jaeger (local Docker container) receiving OTLP/HTTP on `http://localhost:4318/v1/traces` with UI on `http://localhost:16686`.
 
-## Installation & Setup (detailed)
+## Installation & Setup
 
 ### Prerequisites
 - Node.js 18+ and npm 9+.
@@ -65,7 +65,7 @@ REACT_APP_API_URL=http://localhost:3001
 
 ### Start services
 1) Start Jaeger (see the dedicated section below).  
-2) Start the backend (in a new terminal):
+2) Start the backend:
 ```bash
 cd apps/backend
 npm run dev        
@@ -75,7 +75,7 @@ npm start
 ```
 Health check: `curl http://localhost:3001/health`.
 
-3) Start the frontend (separate terminal):
+3) Start the frontend:
 ```bash
 cd apps/frontend
 npm start
@@ -98,7 +98,7 @@ docker compose up -d jaeger
 - OTLP/HTTP collector (what the backend uses): `http://localhost:4318/v1/traces`
 - After sending a few chat requests, open Jaeger UI, search for service `openrouter-chat-backend`, and inspect traces by endpoint (`/api/chat`, `/api/history`, `/api/models`).
 
-## OpenTelemetry Tracing (Madlen case alignment)
+## OpenTelemetry Tracing
 - **What is collected**
   - Server spans for every HTTP request (method, route, status, user agent, client IP) via `requestTracingMiddleware`.
   - Auto-instrumented spans for Express and outbound HTTP (OpenRouter fetch calls).
