@@ -18,7 +18,7 @@
     "@opentelemetry/instrumentation-express": "^0.34.0",
     "@opentelemetry/instrumentation-http": "^0.45.0",
     "@opentelemetry/resources": "^1.19.0",
-    "@opentelemetry/sdk-node": "^0.45.0",
+    "@opentelemetry/sdk-node": "^0.217.0",
     "@opentelemetry/sdk-trace-node": "^1.19.0",
     "@opentelemetry/semantic-conventions": "^1.19.0",
     "@shared/types": "file:../../packages/shared",
